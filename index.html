@@ -86,6 +86,7 @@ form.add{display:flex;gap:8px;align-items:end}form.add label{flex:1}
 .tr button{background:rgb(255 255 255/.92);color:#2b0a11;padding-inline:12px}
 .tr button[aria-pressed=true]{background:#2b0a11;color:var(--star)}
 .tr button[aria-pressed=true]::before{content:"✓ "}
+a.spot{display:flex;align-items:center;justify-content:center;min-height:52px;border-radius:14px;background:#1ed760;color:#0b1f12;font-weight:800;text-decoration:none}
 #timer{font-size:26px;min-width:60px;text-align:right}
 #timer.end{color:var(--btn)}
 #items{display:grid}#items div{display:flex;border-bottom:1px solid var(--line);align-items:center}
@@ -99,12 +100,13 @@ details{border-top:1px solid var(--line);padding-top:12px}summary{font-weight:80
 <div id="r-one" class="stack" hidden>
 <div class="row sp"><button data-act="back">Toutes les épreuves</button><button class="txt" data-act="editround">Régler</button></div>
 <h2 id="r-name"></h2>
-<div class="row"><button data-act="time" data-s="15">15 s</button><button data-act="time" data-s="30">30 s</button><button data-act="time" data-s="60">1 min</button><button data-act="time" data-s="90">1 min 30</button><button data-act="time" data-s="120">2 min</button><button data-act="time" data-s="300">5 min</button><span id="timer" class="num" role="timer"></span></div>
+<a id="r-pl" target="_blank" rel="noopener" style="color:inherit;font-weight:600" hidden>Ouvrir la playlist dans Spotify</a>
+<div class="row"><button data-act="time" data-s="15">15 s</button><button data-act="time" data-s="30">30 s</button><button data-act="time" data-s="45">45 s</button><button data-act="time" data-s="60">1 min</button><button data-act="time" data-s="90">1 min 30</button><button data-act="time" data-s="120">2 min</button><button data-act="time" data-s="300">5 min</button><span id="timer" class="num" role="timer"></span></div>
 <div id="card"></div>
 <div id="chrono" class="stack"></div>
 <div class="stack"><h3>Points libres</h3><p class="mut">Bonus, malus, ou épreuve notée à la main.</p><div id="free" class="stack" style="gap:8px"></div></div>
 <details id="prep" open><summary id="prep-t">Préparer</summary><div class="stack">
-<form id="f-item" class="stack"><div class="g3"><label for="i-a"><span id="l-a"></span><input id="i-a" autocomplete="off"></label><label for="i-b"><span id="l-b"></span><input id="i-b" autocomplete="off"></label><label for="i-y" id="w-y">Année<input id="i-y" inputmode="numeric" autocomplete="off" maxlength="4"></label></div><div><button class="go">Ajouter</button></div></form>
+<form id="f-item" class="stack"><div class="g3"><label for="i-a"><span id="l-a"></span><input id="i-a" autocomplete="off"></label><label for="i-b"><span id="l-b"></span><input id="i-b" autocomplete="off"></label><label for="i-y" id="w-y">Année<input id="i-y" inputmode="numeric" autocomplete="off" maxlength="4"></label></div><label for="i-s" id="w-s">Lien Spotify de la chanson (facultatif)<input id="i-s" inputmode="url" autocomplete="off" placeholder="Partager > Copier le lien"></label><div><button class="go">Ajouter</button></div></form>
 <div id="items"></div>
 <details><summary>Coller une liste d’un coup</summary><form id="f-bulk" class="stack"><label for="i-bulk"><span id="l-bulk"></span><textarea id="i-bulk" rows="5"></textarea></label><div><button>Tout ajouter</button></div></form></details>
 </div></details>
@@ -191,11 +193,11 @@ const uid=()=>Array.from(crypto.getRandomValues(new Uint8Array(10)),b=>(b%36).to
 const COL=[['#0b7a4b','#fff'],['#ffc93c','#2b0a11'],['#2459d6','#fff'],['#f27a2b','#2b0a11'],['#7a3fd1','#fff'],['#5fd3e0','#2b0a11'],['#f59ac3','#2b0a11'],['#7a4a2b','#fff']];
 const NAMES=['Les Sapins','Les Étoiles','Les Flocons','Les Clémentines','Les Rois mages','Les Glaçons','Les Papillotes','Les Marrons'];
 const KINDS={
- blindtest:{n:'Blindtest et chronologie',a:'Titre',b:'Artiste',c:['Titre','Artiste'],p:[1,1],y:1,ex:'Titre ; Artiste ; Année'},
+ blindtest:{n:'Blindtest et chronologie',a:'Titre',b:'Artiste',c:['Titre','Artiste'],p:[1,1],y:1,sp:1,ex:'Titre ; Artiste ; Année ; Lien Spotify'},
  quiz:{n:'Quiz multi-thème',a:'Question',b:'Réponse',c:['Bonne réponse'],p:[1],ex:'Question ; Réponse'},
- paroles:{n:'N’oubliez pas les paroles',a:'Chanson et où ça coupe',b:'Suite attendue',c:['L’idée y est','Mot pour mot'],p:[1,1],ex:'Chanson ; Suite attendue'},
+ paroles:{n:'N’oubliez pas les paroles',a:'Chanson et où ça coupe',b:'Suite attendue',c:['L’idée y est','Mot pour mot'],p:[1,1],sp:1,ex:'Chanson ; Suite attendue ; Lien Spotify'},
  replique:{n:'Réplique culte',a:'Réplique',b:'Film',c:['Film','Acteur'],p:[1,1],ex:'Réplique ; Film'},
- traduite:{n:'Chanson traduite',a:'Paroles en français',b:'Chanson et artiste',c:['Titre','Artiste'],p:[1,1],ex:'Paroles traduites ; Chanson'},
+ traduite:{n:'Chanson traduite',a:'Paroles en français',b:'Chanson et artiste',c:['Titre','Artiste'],p:[1,1],sp:1,ex:'Paroles traduites ; Chanson ; Lien Spotify'},
  doublage:{n:'Doublage de film'},
  libre:{n:'Épreuve libre'}};
 const S={teams:{},players:{},rounds:{},items:{},scores:{}};
@@ -268,7 +270,9 @@ function route(){const h=location.hash.slice(1);if(['equipes','epreuves','classe
 function garland(ts){const p=[];for(let i=0;i<13;i++){const x=8+i*32,k=(i%4)/3.999,y=18+Math.sin((x%133)/133*Math.PI)*26;const c=ts.length?col(ts[i%ts.length])[0]:['#ffc93c','#fff','#0b7a4b'][i%3];
  p.push(`<g transform="translate(${x} ${y.toFixed(1)})"><circle cy="13" r="15" fill="${c}" opacity=".28"/><rect x="-4" y="-2" width="8" height="8" rx="2" fill="#4a0612"/><path d="M-6 6C-10 16-5 25 0 28C5 25 10 16 6 6Z" fill="${c}"/><path d="M-3 10C-5 15-4 18-2 21" stroke="#fff" stroke-width="2" stroke-linecap="round" fill="none" opacity=".8"/></g>`)}
  return '<path d="M0 17Q66 70 133 17Q200 70 266 17Q333 70 400 17" fill="none" stroke="#4a0612" stroke-width="3"/>'+p.join('')}
+const SS='jeu-noel-ecran';
 function render(){
+ if(mode!=='wait')try{sessionStorage.setItem(SS,JSON.stringify({v:ui.v,r:ui.r,i:ui.i,n:ui.n,end:ui.end||0}))}catch{}
  const ts=teams(),rk=ranking();
  for(const v of ['equipes','epreuves','classement'])$('v-'+v).hidden=ui.v!==v;
  document.querySelectorAll('nav button').forEach(b=>b.dataset.v===ui.v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
@@ -293,12 +297,12 @@ function vRounds(ts){
   set('rlist',list('rounds').map(x=>{const n=itemsOf(x.id).length,k=kind(x),p=ts.reduce((a,t)=>a+total(t.id,x.id),0);
    return `<button data-act="open" data-id="${esc(x.id)}" data-k="${esc(x.id)}"><span><b>${esc(x.name)}</b><small>${k.a?(n?plur(n,x.kind==='blindtest'?'chanson':'question'):'À préparer'):'Notée à la main'}</small></span><span class="num">${p?p+' pts':''}</span></button>`}).join('')||'<p class="mut">Choisis une première épreuve ci-dessous.</p>');
   set('kinds',Object.entries(KINDS).map(([k,x])=>`<button data-act="newround" data-kind="${k}">${x.n}</button>`).join(''));return}
- const k=kind(r),it=itemsOf(ui.r);ui.i=Math.max(0,Math.min(ui.i,it.length-1));const cur=it[ui.i];
- $('r-name').textContent=r.name;
- $('card').hidden=!cur;$('prep').hidden=!k.a;$('w-y').hidden=!k.y;
+ const k=kind(r),it=itemsOf(ui.r);if(mode!=='wait')ui.i=Math.max(0,Math.min(ui.i,it.length-1));const cur=it[ui.i];
+ $('r-name').textContent=r.name;{const p=/^[A-Za-z0-9]{22}$/.test(r.pl||'');$('r-pl').hidden=!p;if(p)$('r-pl').href='https://open.spotify.com/playlist/'+r.pl}
+ $('card').hidden=!cur;$('prep').hidden=!k.a;$('w-y').hidden=!k.y;$('w-s').hidden=!k.sp;
  const none=ts.length?'':'<p class="mut">Crée d’abord les équipes pour donner des points.</p>';
  if(cur)set('card',`<div class="row sp"><button data-act="step" data-d="-1" data-k="prev" ${ui.i?'':'disabled'}>Précédent</button><strong>${ui.i+1} sur ${it.length}</strong><button data-act="step" data-d="1" data-k="next" ${ui.i<it.length-1?'':'disabled'}>Suivant</button></div>
- <div><p class="q">${esc(cur.a)}</p><p>${esc(cur.b)}${cur.y?' · '+esc(cur.y):''}</p></div>${none}
+ <div><p class="q">${esc(cur.a)}</p><p>${esc(cur.b)}${cur.y?' · '+esc(cur.y):''}</p></div>${/^[A-Za-z0-9]{22}$/.test(cur.s||'')?`<a class="spot" data-act="spot" data-k="spot" href="https://open.spotify.com/track/${cur.s}" target="_blank" rel="noopener">Ouvrir dans Spotify</a><p class="mut">Lance aussi un décompte de 45 s. Mets la musique sur pause toi-même.</p>`:''}${none}
  ${ts.map(t=>`<div class="tr team" ${sty(t)}><span>${esc(t.name)}</span><div class="row" style="gap:6px">${k.c.map((c,i)=>{const id=[ui.r,cur.id,t.id,i].join('_');return `<button data-act="crit" data-id="${esc(id)}" data-t="${esc(t.id)}" data-item="${esc(cur.id)}" data-i="${i}" data-k="${esc(id)}" aria-pressed="${!!S.scores[id]}">${c} +${+(r.pts?.[i]??1)}</button>`}).join('')}</div></div>`).join('')}`);
  $('chrono').hidden=!k.y||!it.length;
  if(k.y){const d=dated(ui.r);set('chrono',`<h3>Chronologie</h3><p class="mut">${d.length<2?'Il faut au moins deux chansons avec leur année.':`Saisis l’ordre donné par chaque équipe : ${plur(+r.cp||1,'point')} par chanson à la bonne place.${d.length<it.length?' '+plur(it.length-d.length,'chanson')+' sans année, laissée(s) de côté.':''}`}</p>${d.length<2?'':ts.map(t=>{const s=S.scores[`${ui.r}_chr_${t.id}`];return `<div class="tr team" ${sty(t)}><span>${esc(t.name)}${s?' : '+plur(chrPts(ui.r,s.order),'point'):''}</span><button data-act="chr" data-t="${esc(t.id)}" data-k="chr${esc(t.id)}">${s?'Revoir l’ordre':'Saisir l’ordre'}</button></div>`}).join('')+'<div><button class="txt" data-act="answer">Voir le bon ordre</button></div>'}`)}
@@ -347,7 +351,7 @@ async function runRest(){if(drawing)return;drawing=true;draw();
  for(const p of shuffle(list('players').filter(p=>!S.teams[p.team]))){const t=Object.keys(cnt).sort((a,b)=>cnt[a]-cnt[b])[0];cnt[t]++;await put('players',p.id,{name:p.name,t:p.t,team:t});await wait(180)}}finally{drawing=false;draw()}}
 
 /* minuteur */
-let tick;function timer(s){clearInterval(tick);const e=$('timer'),end=Date.now()+s*1000;e.className='num';const f=()=>{const n=Math.ceil((end-Date.now())/1000);e.textContent=n>60?Math.floor(n/60)+':'+String(n%60).padStart(2,'0'):n>0?n:'Stop !';if(n<=0){clearInterval(tick);e.className='num end'}};f();tick=setInterval(f,200)}
+let tick;function timer(s,at){clearInterval(tick);const e=$('timer'),end=at||Date.now()+s*1000;ui.end=end;e.className='num';const f=()=>{const n=Math.ceil((end-Date.now())/1000);e.textContent=n>60?Math.floor(n/60)+':'+String(n%60).padStart(2,'0'):n>0?n:'Stop !';if(n<=0){clearInterval(tick);e.className='num end'}};f();tick=setInterval(f,200)}
 
 /* podium */
 let pod=null;
@@ -369,35 +373,37 @@ const A={
  delteam:d=>ask('Supprimer l’équipe ?','Ses points sont effacés et ses joueurs repassent sans équipe.','Supprimer',()=>{dropTeam(d.id)}),
  newround:async d=>{if(!ok())return;const k=KINDS[d.kind],id=uid(),r={name:k.n,kind:d.kind,pts:k.p||[],cp:1,t:seq('rounds')};S.rounds[id]=r;A.open({id});await put('rounds',id,r)},
  open:d=>{ui.r=d.id;ui.i=0;$('prep').open=!itemsOf(d.id).length;scrollTo(0,0)},
- back:()=>{ui.r=null;clearInterval(tick);$('timer').textContent=''},
- editround:()=>{const id=ui.r,r=S.rounds[id],k=kind(r);sheet(`<h3>Régler l’épreuve</h3><label for="d-n">Nom<input id="d-n" value="${esc(r.name)}" autocomplete="off"></label>${(k.c||[]).map((c,i)=>`<label for="d-p${i}">Points : ${c}<input id="d-p${i}" type="number" inputmode="numeric" value="${+(r.pts?.[i]??1)}"></label>`).join('')}${k.y?`<label for="d-cp">Points par chanson bien placée<input id="d-cp" type="number" inputmode="numeric" value="${+r.cp||1}"></label>`:''}<div class="row"><button class="go">Enregistrer</button>${close}<button type="button" class="txt" data-act="delround">Supprimer</button></div>`,()=>put('rounds',id,{...r,name:$('d-n').value.trim()||r.name,pts:(k.c||[]).map((_,i)=>+$('d-p'+i).value||0),cp:k.y?+$('d-cp').value||1:1}))},
+ back:()=>{ui.r=null;clearInterval(tick);$('timer').textContent='';ui.end=0},
+ editround:()=>{const id=ui.r,r=S.rounds[id],k=kind(r);sheet(`<h3>Régler l’épreuve</h3><label for="d-n">Nom<input id="d-n" value="${esc(r.name)}" autocomplete="off"></label>${(k.c||[]).map((c,i)=>`<label for="d-p${i}">Points : ${c}<input id="d-p${i}" type="number" inputmode="numeric" value="${+(r.pts?.[i]??1)}"></label>`).join('')}${k.y?`<label for="d-cp">Points par chanson bien placée<input id="d-cp" type="number" inputmode="numeric" value="${+r.cp||1}"></label>`:''}${k.sp?`<label for="d-pl">Lien de la playlist Spotify<input id="d-pl" inputmode="url" value="${r.pl?'https://open.spotify.com/playlist/'+esc(r.pl):''}"></label>`:''}<div class="row"><button class="go">Enregistrer</button>${close}<button type="button" class="txt" data-act="delround">Supprimer</button></div>`,()=>put('rounds',id,{...r,name:$('d-n').value.trim()||r.name,pts:(k.c||[]).map((_,i)=>+$('d-p'+i).value||0),cp:k.y?+$('d-cp').value||1:1,pl:k.sp?plist($('d-pl').value):null}))},
  delround:()=>{const id=ui.r;ask('Supprimer l’épreuve ?','Son contenu et ses points sont effacés.','Supprimer',async()=>{ui.r=null;const its=itemsOf(id),sc=list('scores').filter(s=>s.round===id);await del('rounds',id);for(const s of sc)await del('scores',s.id);for(const i of its)await del('items',i.id)})},
- step:d=>{ui.i+= +d.d},jump:d=>{ui.i=+d.i;$('card').scrollIntoView({block:'start'})},time:d=>timer(+d.s),
+ step:d=>{ui.i+= +d.d},jump:d=>{ui.i=+d.i;$('card').scrollIntoView({block:'start'})},time:d=>timer(+d.s),spot:()=>timer(45),
  crit:d=>S.scores[d.id]?del('scores',d.id):put('scores',d.id,{team:d.t,round:ui.r,item:d.item,k:+d.i,pts:+(S.rounds[ui.r].pts?.[d.i]??1),t:Date.now()}),
  free:d=>put('scores',uid(),{team:d.t,round:ui.r,pts:+d.n,t:Date.now()}),
  chr:d=>{const s=S.scores[`${ui.r}_chr_${d.t}`],v=dated(ui.r).map(x=>x.id);ui.chr={r:ui.r,t:d.t,order:(s?.order||[]).filter(x=>v.includes(x))};chrSheet()},
  chrpick:d=>{const o=ui.chr.order,i=o.indexOf(d.id);i<0?o.push(d.id):o.splice(i,1);chrSheet()},
  answer:()=>sheet(`<h3>Le bon ordre</h3><div class="pick">${dated(ui.r).sort((a,b)=>a.y-b.y).map(x=>`<p><strong>${esc(x.y)}</strong> ${esc(x.a)}, ${esc(x.b)}</p>`).join('')}</div><div>${close}</div>`),
- edititem:d=>{const x=S.items[d.id],k=kind(S.rounds[x.round]);sheet(`<h3>Modifier</h3><label for="d-a">${k.a}<input id="d-a" value="${esc(x.a)}"></label><label for="d-b">${k.b}<input id="d-b" value="${esc(x.b)}"></label>${k.y?`<label for="d-y">Année<input id="d-y" inputmode="numeric" maxlength="4" value="${esc(x.y||'')}"></label>`:''}<div class="row"><button class="go">Enregistrer</button>${close}<button type="button" class="txt" data-act="delitem" data-id="${esc(d.id)}">Supprimer</button></div>`,()=>put('items',d.id,{...x,a:$('d-a').value.trim(),b:$('d-b').value.trim(),y:k.y?year($('d-y').value):null}))},
+ edititem:d=>{const x=S.items[d.id],k=kind(S.rounds[x.round]);sheet(`<h3>Modifier</h3><label for="d-a">${k.a}<input id="d-a" value="${esc(x.a)}"></label><label for="d-b">${k.b}<input id="d-b" value="${esc(x.b)}"></label>${k.y?`<label for="d-y">Année<input id="d-y" inputmode="numeric" maxlength="4" value="${esc(x.y||'')}"></label>`:''}${k.sp?`<label for="d-s">Lien Spotify<input id="d-s" inputmode="url" value="${x.s?'https://open.spotify.com/track/'+esc(x.s):''}"></label>`:''}<div class="row"><button class="go">Enregistrer</button>${close}<button type="button" class="txt" data-act="delitem" data-id="${esc(d.id)}">Supprimer</button></div>`,()=>put('items',d.id,{...x,a:$('d-a').value.trim(),b:$('d-b').value.trim(),y:k.y?year($('d-y').value):null,s:k.sp?track($('d-s').value):null}))},
  delitem:async d=>{dlg.close();const sc=list('scores').filter(s=>s.item===d.id);await del('items',d.id);for(const s of sc)await del('scores',s.id)},
  undo:d=>del('scores',d.id),
  reset:()=>ask('Tout remettre à zéro ?','Les points sont effacés sur vos deux téléphones. Les équipes et les épreuves restent.','Effacer les points',async()=>{for(const s of list('scores'))await del('scores',s.id);toast('Scores remis à zéro.')}),
  podium:()=>{const a=ranking();pod={a,at:a.length};podium()},
  podnext:()=>{if(!pod.at){$('pod').hidden=true;return}const p=pod.a[pod.at-1].pos;while(pod.at&&pod.a[pod.at-1].pos===p)pod.at--;podium();if(!pod.at)confetti()}
 };
+const track=v=>(String(v||'').match(/(?:open\.spotify\.com\/(?:intl-[a-z-]+\/)?track\/|spotify:track:)([A-Za-z0-9]{22})(?![A-Za-z0-9])/)||[])[1]||null;
+const plist=v=>(String(v||'').match(/(?:open\.spotify\.com\/(?:intl-[a-z-]+\/)?playlist\/|spotify:playlist:)([A-Za-z0-9]{22})(?![A-Za-z0-9])/)||[])[1]||null;
 const year=v=>{const n=parseInt(v,10);return n>=1000&&n<=2100?n:null};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.disabled)return;A[b.dataset.act]?.(b.dataset);draw()});
 const FO={
  'f-player':()=>{const i=$('p-name'),n=i.value.split(/[,;\n]+/).map(x=>x.trim()).filter(Boolean);if(!n.length||!ok())return;let t=seq('players');for(const name of n)put('players',uid(),{name:name.slice(0,40),team:null,t:t++});i.value='';i.focus()},
- 'f-item':()=>{const a=$('i-a').value.trim();if(!a)return toast('Remplis au moins le premier champ.');if(!ok())return;const y=$('i-y').value,k=kind(S.rounds[ui.r]);if(k.y&&y&&!year(y))return toast('L’année doit avoir quatre chiffres.');put('items',uid(),{round:ui.r,a,b:$('i-b').value.trim(),y:k.y?year(y):null,t:seq('items')});for(const x of ['i-a','i-b','i-y'])$(x).value='';$('i-a').focus()},
- 'f-bulk':async()=>{if(!ok())return;const k=kind(S.rounds[ui.r]),r=ui.r;let t=seq('items');const L=$('i-bulk').value.split('\n').map(l=>l.split(/\s*[;\t]\s*/)).filter(l=>l[0].trim());$('i-bulk').value='';for(const l of L)await put('items',uid(),{round:r,a:l[0].trim(),b:(l[1]||'').trim(),y:k.y?year(l[2]):null,t:t++});if(L.length)toast(plur(L.length,'élément')+(L.length>1?' ajoutés':' ajouté'))},
+ 'f-item':()=>{const a=$('i-a').value.trim();if(!a)return toast('Remplis au moins le premier champ.');if(!ok())return;const y=$('i-y').value,k=kind(S.rounds[ui.r]);if(k.y&&y&&!year(y))return toast('L’année doit avoir quatre chiffres.');const sl=$('i-s').value.trim();if(k.sp&&sl&&!track(sl))return toast('Ce lien n’est pas celui d’une chanson Spotify.');put('items',uid(),{round:ui.r,a,b:$('i-b').value.trim(),y:k.y?year(y):null,s:k.sp?track(sl):null,t:seq('items')});for(const x of ['i-a','i-b','i-y','i-s'])$(x).value='';$('i-a').focus()},
+ 'f-bulk':async()=>{if(!ok())return;const k=kind(S.rounds[ui.r]),r=ui.r;let t=seq('items');const L=$('i-bulk').value.split('\n').map(l=>l.split(/\s*[;\t]\s*/)).filter(l=>l[0].trim());$('i-bulk').value='';for(const l of L)await put('items',uid(),{round:r,a:l[0].trim(),b:(l[1]||'').trim(),y:k.y?year(l[2]):null,s:k.sp?track(l.find(x=>track(x))):null,t:t++});if(L.length)toast(plur(L.length,'élément')+(L.length>1?' ajoutés':' ajouté'))},
  'f-dlg':()=>{const f=onOk;f?.();dlg.close()}
 };
 document.addEventListener('submit',e=>{e.preventDefault();FO[e.target.id]?.();draw()});
 addEventListener('hashchange',route);
-const DR=['p-name','i-a','i-b','i-y','i-bulk'];
+const DR=['p-name','i-a','i-b','i-y','i-bulk','i-s'];
 window.claude?.hot?.snapshot?.(()=>({ui:{v:ui.v,r:ui.r,i:ui.i,n:ui.n},f:DR.map(i=>$(i).value)}));
-function start(d){if(d?.ui)Object.assign(ui,d.ui);d?.f?.forEach((v,i)=>$(DR[i]).value=v);if(!ui.v)$('v-equipes').hidden=false;if(location.hash)route();draw();connect()}
+function start(d){try{Object.assign(ui,JSON.parse(sessionStorage.getItem(SS)||'{}'))}catch{}if(ui.end>Date.now())timer(0,ui.end);if(d?.ui)Object.assign(ui,d.ui);d?.f?.forEach((v,i)=>$(DR[i]).value=v);if(!ui.v)$('v-equipes').hidden=false;if(location.hash)route();draw();connect()}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 </script>
